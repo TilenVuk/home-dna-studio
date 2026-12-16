@@ -1,3 +1,4 @@
+import { HomeDnaLink } from "@/components/HomeDnaLink";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { articlePath, getArticleById, type AiSearchArticle } from "@/content/aiSearchArticles";
 
@@ -5,8 +6,8 @@ const ui = {
   sl: {
     back: "Nuveli Studio",
     label: "Vsebine",
-    cta: "Odkrijte svoj Home DNA™",
-    estimate: "Osebni report + okvirna ocena investicije",
+    cta: "Brezplačno ocenite strošek opreme",
+    estimate: "Koliko bo stala oprema vašega doma?",
     faq: "Pogosta vprašanja",
     languages: "Jezik",
     related: "Povezani vodiči",
@@ -40,7 +41,14 @@ export function AiSearchArticlePage({
 }) {
   const content = article.localized[locale];
   const prefix = locale === "sl" ? "" : `/${locale}`;
-  const homeDnaPath = `${prefix}/home-dna`;
+  const guide =
+    article.id === "whole-home-cost"
+      ? "cost"
+      : article.id === "custom-kitchen"
+        ? "kitchen"
+        : article.id === "new-build-designer"
+          ? "build"
+          : null;
   const relatedArticles = (["whole-home-cost", "custom-kitchen", "new-build-designer"] as const)
     .filter((id) => id !== article.id)
     .map((id) => getArticleById(id))
@@ -83,6 +91,19 @@ export function AiSearchArticlePage({
             <section key={section.heading}>
               <h2 className="font-display text-3xl tracking-tight">{section.heading}</h2>
               <p className="mt-5 text-base leading-8 text-muted-foreground">{section.body}</p>
+              {section.estimatePrompt && guide && (
+                <aside className="mt-7 border-l-2 border-forest bg-sand px-6 py-5">
+                  <p className="max-w-[60ch] leading-relaxed">{section.estimatePrompt}</p>
+                  <HomeDnaLink
+                    locale={locale}
+                    pageKey={article.id}
+                    placement={`${guide}_inline`}
+                    className="mt-2 inline-flex min-h-12 items-center text-sm font-medium text-forest underline underline-offset-4"
+                  >
+                    {ui[locale].cta}
+                  </HomeDnaLink>
+                </aside>
+              )}
             </section>
           ))}
         </div>
@@ -122,12 +143,14 @@ export function AiSearchArticlePage({
         <aside className="mt-20 rounded-2xl border border-border bg-muted/40 p-8 md:p-10">
           <p className="eyebrow">Home DNA™ Discovery</p>
           <h2 className="mt-4 font-display text-3xl">{ui[locale].estimate}</h2>
-          <a
-            href={homeDnaPath}
-            className="mt-8 inline-flex min-h-12 items-center rounded-full bg-primary px-7 py-4 text-sm text-primary-foreground"
+          <HomeDnaLink
+            locale={locale}
+            pageKey={article.id}
+            placement={guide ? `${guide}_end` : "article_end"}
+            className="mt-8 inline-flex min-h-12 items-center text-center rounded-full bg-primary px-7 py-4 text-sm text-primary-foreground"
           >
             {ui[locale].cta}
-          </a>
+          </HomeDnaLink>
         </aside>
       </main>
     </div>

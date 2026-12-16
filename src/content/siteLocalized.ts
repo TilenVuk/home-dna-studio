@@ -11,13 +11,13 @@ export const siteCopy = {
       contact: "Kontakt",
       language: "Jezik",
       menu: "Meni",
-      cta: "Odkrijte svoj Home DNA™",
+      cta: "Ocenite strošek opreme",
     },
     hero: {
-      headline: "Ne začnemo pri pohištvu. Začnemo pri ljudeh.",
-      sub: "Nuveli Studio načrtuje interierje in pohištvo po meri za novogradnje in celovite prenove. Home DNA™ najprej zbere vaše navade, potrebe in okvir investicije.",
-      primaryCta: "Odkrijte svoj Home DNA™ in dobite okvirno ponudbo",
-      note: "Nekaj minut · brezplačno · brez obveznosti.",
+      headline: "Notranja oprema po meri za vaš dom",
+      sub: "Načrtujemo in izdelujemo pohištvo za novogradnje in prenove. V 5–15 minutah preverite, koliko bi stala oprema vaših prostorov.",
+      primaryCta: "Brezplačno ocenite strošek opreme",
+      note: "Poročilo PDF prejmete po e‑pošti.",
       imageAlt: "Sodoben skandinavski interjer s hrastovim pohištvom po meri",
     },
     concept: {
@@ -38,7 +38,7 @@ export const siteCopy = {
       steps: [
         { step: "01", title: "Izpolnite Home DNA™", line: "V nekaj minutah opišete dom, navade in prioritete.", text: "Dodate prostore, slogovne preference, okvir investicije in želene materiale." },
         { step: "02", title: "Prejmete poročilo", line: "Vaši odgovori se pretvorijo v osebne smernice za dom.", text: "Poročilo povzame ključne potrebe, slogovno smer in priporočila po prostorih." },
-        { step: "03", title: "Dobite okvirno ponudbo", line: "Prikažemo ocenjeni razpon investicije za izbrani obseg.", text: "Nato lahko izberete termin in skupaj preverimo naslednje korake." },
+        { step: "03", title: "Prejmete oceno stroškov", line: "Za izbrane prostore prikažemo okvirni razpon stroškov.", text: "Nato lahko izberete termin in skupaj preverimo naslednje korake." },
       ],
     },
     services: {
@@ -50,7 +50,7 @@ export const siteCopy = {
         { title: "Bivalni prostori", text: "TV-elementi, knjižne omare, sedežne niše in shranjevanje z urejenimi prehodi." },
         { title: "Celoten dom", text: "Enoten načrt kuhinje, garderob, kopalniškega in bivalnega pohištva." },
       ],
-      cta: "Pridobite okvirno ponudbo",
+      cta: "Ocenite strošek opreme",
     },
     gallery: {
       eyebrow: "Projekti",

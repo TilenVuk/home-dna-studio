@@ -1,3 +1,4 @@
+import { HomeDnaLink } from "@/components/HomeDnaLink";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { aiSearchArticles, articlePath } from "@/content/aiSearchArticles";
 
@@ -7,7 +8,7 @@ const copy = {
     title: "Odgovori za bolj premišljeno načrtovanje doma",
     intro:
       "Praktični vodiči o notranjem oblikovanju, pohištvu po meri, kuhinjah, materialih, shranjevanju, investiciji in Home DNA™ metodologiji.",
-    cta: "Odkrijte svoj Home DNA™",
+    cta: "Brezplačno ocenite strošek opreme",
   },
   hr: {
     eyebrow: "Nuveli Studio · Sadržaj",
@@ -27,7 +28,6 @@ const copy = {
 
 export function AiSearchHub({ locale }: { locale: Locale }) {
   const t = copy[locale];
-  const prefix = locale === "sl" ? "" : `/${locale}`;
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
@@ -86,12 +86,14 @@ export function AiSearchHub({ locale }: { locale: Locale }) {
           })}
         </div>
         <aside className="mt-16 border-t border-border pt-10">
-          <a
-            href={`${prefix}/home-dna`}
+          <HomeDnaLink
+            locale={locale}
+            pageKey="guides"
+            placement="guides_end"
             className="inline-flex min-h-12 items-center rounded-full bg-primary px-7 py-4 text-sm text-primary-foreground"
           >
             {t.cta}
-          </a>
+          </HomeDnaLink>
         </aside>
       </main>
     </div>

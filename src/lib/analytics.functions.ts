@@ -21,9 +21,37 @@ export const analyticsEventNames = [
   "booking_error",
 ] as const;
 
+const Placement = z.enum([
+  "home_header",
+  "home_menu",
+  "home_sticky",
+  "home_hero",
+  "home_kitchen",
+  "home_wardrobes",
+  "home_living",
+  "home_whole",
+  "cost_inline",
+  "cost_end",
+  "kitchen_inline",
+  "kitchen_end",
+  "build_inline",
+  "build_end",
+  "article_end",
+  "guides_end",
+]);
+
+export type DnaPlacement = z.infer<typeof Placement>;
+
 const AnalyticsDetails = z
   .object({
-    stage: z.enum(["report", "pdf", "submission", "schedule", "booking", "download"]).optional(),
+    page_key: z
+      .string()
+      .regex(/^[a-z-]{1,48}$/)
+      .optional(),
+    placement: Placement.optional(),
+    stage: z
+      .enum(["questionnaire", "report", "pdf", "submission", "schedule", "booking", "download"])
+      .optional(),
     result: z.enum(["sent", "partial", "failed", "success"]).optional(),
     errorCode: z
       .string()

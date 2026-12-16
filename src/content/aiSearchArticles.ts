@@ -17,7 +17,7 @@ type LocalizedArticle = {
   title: string;
   description: string;
   intro: string;
-  sections: Array<{ heading: string; body: string }>;
+  sections: Array<{ heading: string; body: string; estimatePrompt?: string }>;
   faqs?: Array<{ question: string; answer: string }>;
 };
 
@@ -155,6 +155,8 @@ export const aiSearchArticles: AiSearchArticle[] = [
           },
           {
             heading: "Okvirna ocena ni končna ponudba",
+            estimatePrompt:
+              "Koliko denarja nameniti opremi? Izberite prostore in raven izvedbe, da dobite okvirni razpon stroškov.",
             body: "Digitalna ocena je namenjena orientaciji. Končna cena je možna šele po meritvah, razvoju rešitve, potrditvi materialov in natančnem popisu elementov. Dobra zgodnja ocena pa prepreči, da bi projekt razvijali v smeri, ki je bistveno nad realnim proračunom.",
           },
           {
@@ -258,6 +260,8 @@ export const aiSearchArticles: AiSearchArticle[] = [
           },
           {
             heading: "Otok preverite z odprtimi vrati in predali",
+            estimatePrompt:
+              "Načrtujete otok ali več visokih omar? V vprašalniku izberite kuhinjo in preverite okvirni strošek opreme.",
             body: "Na tlorisu ni dovolj preveriti samo zaprtih omar. Narišite odprta vrata pomivalnega stroja, pečice in hladilnika ter izvlečene predale. Nato preverite, ali druga oseba še lahko dostopa do delovne površine in ali prehod ostane uporaben. Če je prostor tesen, je lahko polotok ali razporeditev brez otoka boljša izbira. Odločitev naj temelji na merah in uporabi, ne samo na referenčni fotografiji.",
           },
           {
@@ -498,6 +502,8 @@ export const aiSearchArticles: AiSearchArticle[] = [
           },
           {
             heading: "Druga faza: uskladitev pred izvedbo instalacij",
+            estimatePrompt:
+              "Katere prostore boste opremili pred vselitvijo? Preden potrdite priključke, ocenite stroške opreme teh prostorov.",
             body: "Na potrjenem razporedu pohištva preverite vtičnice, stikala, osvetlitev delovnih površin in priključke aparatov. Posebej obravnavajte kuhinjski otok, vgradne omare ter pohištvo, ki skriva tehnično opremo. Notranji oblikovalec usklajuje prostorske potrebe, odgovorni projektanti in izvajalci pa preverijo tehnično izvedljivost ter zahteve svojih področij. Vsak naj dela z isto aktualno različico načrta.",
           },
           {

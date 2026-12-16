@@ -33,18 +33,21 @@ export function RoomSelection({
     locale === "hr"
       ? {
           headline: "Koje prostore želite urediti?",
-          support: "Odaberite jedan prostor, više prostora ili cijeli dom.",
+          support:
+            "Odaberite jednu prostoriju, više prostorija ili cijeli dom. Za svaku odabranu prostoriju pitat ćemo vas kako je koristite.",
           aria: "Odabir prostora",
         }
       : locale === "en"
         ? {
             headline: "Which spaces would you like to design?",
-            support: "Choose one room, several rooms or the whole home.",
+            support:
+              "Choose one room, several rooms or the whole home. We’ll ask how you use each space you select.",
             aria: "Room selection",
           }
         : {
             headline: "Katere prostore želite urediti?",
-            support: "Izberite en prostor, več prostorov ali celoten dom.",
+            support:
+              "Izberite en prostor, več prostorov ali celoten dom. Za vsak izbrani prostor vas bomo vprašali, kako ga uporabljate.",
             aria: "Izbira prostorov",
           };
 
