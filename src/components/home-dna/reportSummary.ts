@@ -1,3 +1,5 @@
+import { uiText } from "./homeDnaUiI18n";
+import { hasRoom } from "./screenDef";
 import { roomOptions, styleOptions, colourDirectionOptions } from "./homeDnaData";
 import { executionLevelOptions, kitchenFrontMaterialLabels } from "./discoveryData";
 import { buildReportImageCandidates } from "./reportImages";
@@ -166,6 +168,82 @@ export function reportRooms(state: HomeDnaState): RoomKey[] {
   return state.selectedRooms.filter((r) => r !== "complete-home");
 }
 
+const estimateNotes = {
+  sl: {
+    fallback: "Po posvetu",
+    breakdown: "Ocena po prostorih",
+    basis:
+      "Razpon dobimo tako, da seštevek znižamo in zvišamo za 10 % ter obe meji zaokrožimo na 500 €.",
+    missing: "Na posvetu bomo preverili mere in obseg opreme ter pripravili oceno stroškov.",
+    scope:
+      "Ocena temelji na izbranih prostorih, merah in materialih. Končno ponudbo pripravimo po posvetu, izmeri in potrditvi izbire.",
+    stone: "Doplačilo za kuhinjski pult iz naravnega kamna ni vključeno.",
+  },
+  hr: {
+    fallback: "Nakon konzultacija",
+    breakdown: "Procjena po prostorima",
+    basis:
+      "Raspon dobivamo tako da zbroj umanjimo i uvećamo za 10 % te obje granice zaokružimo na 500 €.",
+    missing:
+      "Na konzultacijama ćemo provjeriti mjere i opseg opremanja te pripremiti procjenu troškova.",
+    scope:
+      "Procjena se temelji na odabranim prostorima, mjerama i materijalima. Konačnu ponudu pripremamo nakon konzultacija, izmjere i potvrde odabira.",
+    stone: "Doplata za kuhinjsku radnu ploču od prirodnog kamena nije uključena.",
+  },
+  en: {
+    fallback: "After consultation",
+    breakdown: "Estimate by room",
+    basis:
+      "The range is the total of these estimates plus or minus 10%, with each end rounded to the nearest €500.",
+    missing:
+      "We’ll review the dimensions and scope with you during the consultation to prepare an estimate.",
+    scope:
+      "This estimate reflects your choice of rooms, dimensions and materials. We’ll prepare a final quote after the consultation, measurements and confirmation of your choices.",
+    stone: "The extra cost of a natural stone kitchen worktop is excluded.",
+  },
+};
+
+export function describeEstimate(state: HomeDnaState, locale: Locale) {
+  const { estimatedInvestment: est, level, roomBreakdown } = state.investment;
+  const t = estimateNotes[locale];
+  const format = new Intl.NumberFormat(
+    locale === "en" ? "en-GB" : locale === "hr" ? "hr-HR" : "sl-SI",
+    { useGrouping: true },
+  );
+  const valid =
+    est &&
+    Number.isFinite(est.min) &&
+    Number.isFinite(est.max) &&
+    est.min > 0 &&
+    est.max >= est.min;
+  const range = valid
+    ? (est.min === est.max
+        ? format.format(est.min)
+        : format.format(est.min) + " – " + format.format(est.max)) + " €"
+    : null;
+  const stone =
+    hasRoom(state, "kitchen") && state.rooms.kitchen?.worktop === "natural-stone" ? t.stone : "";
+  const levelLabel = executionLevelLabel(level);
+  return {
+    range,
+    display: range ?? t.fallback,
+    note: valid ? [t.scope, stone].filter(Boolean).join(" ") : t.missing,
+    exclusion: valid ? stone : "",
+    breakdown: t.breakdown,
+    basis: t.basis,
+    executionLevel: uiText(locale, levelLabel) ?? levelLabel,
+    rooms: valid
+      ? (roomBreakdown ?? [])
+          .filter(({ amount }) => Number.isFinite(amount) && amount > 0)
+          .map(({ room, amount }) => ({
+            room,
+            label: roomLabelForState(room, state, locale),
+            price: format.format(amount) + " €",
+          }))
+      : [],
+  };
+}
+
 export interface ReportInput {
   locale: Locale;
   projectSummary: string;
@@ -275,16 +353,15 @@ export function buildReportInput(state: HomeDnaState, locale: Locale = "sl"): Re
     lines.push(...roomDetails);
   }
 
-  const est = state.investment.estimatedInvestment;
-  const level = executionLevelLabel(state.investment.level);
+  const estimate = describeEstimate(state, locale);
 
   return {
     locale,
     projectSummary: lines.join("\n"),
     turnstileToken: state.contact.turnstileToken,
     rooms: selected.map((key) => ({ key, label: roomLabelForState(key, state, locale) })),
-    investmentLine: est ? `${est.min} – ${est.max} EUR` : t.fields.estimateAfterConsultation,
-    executionLevel: level,
+    investmentLine: estimate.range ?? t.fields.estimateAfterConsultation,
+    executionLevel: estimate.executionLevel,
     imageCandidates: buildReportImageCandidates(state),
   };
 }
