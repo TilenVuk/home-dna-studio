@@ -9,6 +9,7 @@ export function DiscoveryNavigation({
   locale = "sl",
   nextDisabled = false,
   showNext = true,
+  submit = false,
 }: {
   onBack?: () => void;
   onNext?: () => void;
@@ -17,6 +18,7 @@ export function DiscoveryNavigation({
   locale?: Locale;
   nextDisabled?: boolean;
   showNext?: boolean;
+  submit?: boolean;
 }) {
   const resolvedNext =
     nextLabel ?? (locale === "hr" ? "Dalje" : locale === "en" ? "Next" : "Naprej");
@@ -24,7 +26,9 @@ export function DiscoveryNavigation({
     backLabel ?? (locale === "hr" ? "Natrag" : locale === "en" ? "Back" : "Nazaj");
 
   return (
-    <div className="mt-14 flex flex-col-reverse gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
+    <div
+      className={`flex flex-col-reverse gap-4 border-t border-border sm:flex-row sm:items-center sm:justify-between ${submit ? "mt-6 pt-5" : "mt-14 pt-8"}`}
+    >
       {onBack ? (
         <button
           type="button"
@@ -36,9 +40,9 @@ export function DiscoveryNavigation({
       ) : (
         <span />
       )}
-      {showNext && onNext && (
+      {showNext && (onNext || submit) && (
         <button
-          type="button"
+          type={submit ? "submit" : "button"}
           onClick={onNext}
           disabled={nextDisabled}
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm text-primary-foreground transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none sm:w-auto"

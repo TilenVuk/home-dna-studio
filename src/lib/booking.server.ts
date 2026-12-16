@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { buildBookingSchedule } from "./bookingSlots";
+import type { BookingEmailOutcome } from "./bookingEmail.server";
 import type { ReservationData } from "./booking.functions";
 
 function isUniqueViolation(error: { code?: string; message?: string }): boolean {
@@ -67,35 +68,50 @@ export async function reserveConsultation(input: ReservationData) {
   }
 
   // The slot is reserved from here on. Email failures must never cancel it.
-  const { sendBookingEmails } = await import("./bookingEmail.server");
-  const outcome = await sendBookingEmails({
-    bookingId: data.id,
-    slotStart: data.slot_start,
-    slotEnd: data.slot_end,
-    consultationType: data.consultation_type,
-    source: input.source,
-    locale: input.locale,
-    customerName: input.contact.name,
-    customerEmail,
-    customerPhone: input.contact.phone,
-    projectType: input.contact.projectType,
-    message: input.contact.message,
-  });
+  let outcome: BookingEmailOutcome = {
+    customerStatus: "failed",
+    internalStatus: "failed",
+    customerResendId: null,
+    internalResendId: null,
+    error: "BOOKING_EMAIL_FAILED",
+  };
+  try {
+    const { sendBookingEmails } = await import("./bookingEmail.server");
+    outcome = await sendBookingEmails({
+      bookingId: data.id,
+      slotStart: data.slot_start,
+      slotEnd: data.slot_end,
+      consultationType: data.consultation_type,
+      source: input.source,
+      locale: input.locale,
+      customerName: input.contact.name,
+      customerEmail,
+      customerPhone: input.contact.phone,
+      projectType: input.contact.projectType,
+      message: input.contact.message,
+    });
+  } catch {
+    console.error("Booking: notification failed after reservation");
+  }
 
-  const { error: updateError } = await supabaseAdmin
-    .from("consultation_bookings")
-    .update({
-      customer_email_status: outcome.customerStatus,
-      internal_email_status: outcome.internalStatus,
-      customer_resend_id: outcome.customerResendId,
-      internal_resend_id: outcome.internalResendId,
-      email_attempt_count: 1,
-      email_last_error: outcome.error,
-    })
-    .eq("id", data.id);
+  try {
+    const { error: updateError } = await supabaseAdmin
+      .from("consultation_bookings")
+      .update({
+        customer_email_status: outcome.customerStatus,
+        internal_email_status: outcome.internalStatus,
+        customer_resend_id: outcome.customerResendId,
+        internal_resend_id: outcome.internalResendId,
+        email_attempt_count: 1,
+        email_last_error: outcome.error,
+      })
+      .eq("id", data.id);
 
-  if (updateError) {
-    console.error("Booking: email status update failed", updateError.message);
+    if (updateError) {
+      console.error("Booking: email status update failed", updateError.message);
+    }
+  } catch {
+    console.error("Booking: could not persist email status after reservation");
   }
 
   return {

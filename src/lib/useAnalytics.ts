@@ -4,6 +4,7 @@ import {
   recordAnalyticsEvent,
   type AnalyticsEventInput,
   type AnalyticsEventName,
+  type DnaPlacement,
 } from "./analytics.functions";
 import type { Locale } from "./i18n";
 
@@ -25,8 +26,44 @@ type MarketingWindow = Window & {
   fbq?: (...args: unknown[]) => void;
 };
 
+type Acquisition = ReturnType<typeof readAcquisition>;
+
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    dnaEntry?: { page_key: string; placement: DnaPlacement; acquisition: Acquisition };
+  }
+}
+
+// Keep the first external source during client navigation. A reload starts
+// a new anonymous session but retains the source of this history entry.
 let pageSessionId: string | null = null;
-let acquisition: ReturnType<typeof readAcquisition> | null = null;
+let acquisition: Acquisition | null = null;
+
+export function dnaLinkState(page_key: string, placement: DnaPlacement) {
+  if (typeof window === "undefined") return {};
+  return { dnaEntry: { page_key, placement, acquisition: acquisition ?? readAcquisition() } };
+}
+
+export function trackDnaClick(page_key: string, placement: DnaPlacement) {
+  forwardConsentGatedMarketingEvent("dna_cta_click", { page_key, placement });
+}
+
+// A failed module import can stay cached for the lifetime of the document.
+// Carry only this interrupted start across the explicit retry, then discard it.
+export function retryQuestionnaire() {
+  const dnaRetry = { sessionId: pageSessionId, expires: Date.now() + 60_000 };
+  window.history.replaceState({ ...window.history.state, dnaRetry }, "");
+  window.location.reload();
+}
+
+export function resumeQuestionnaire(): boolean {
+  const { dnaRetry, ...state } = window.history.state ?? {};
+  if (!dnaRetry) return false;
+  window.history.replaceState(state, "");
+  if (dnaRetry.expires < Date.now()) return false;
+  pageSessionId = dnaRetry.sessionId;
+  return true;
+}
 
 export function useAnalytics(locale: Locale, source: AnalyticsSource) {
   const send = useServerFn(recordAnalyticsEvent);
@@ -34,7 +71,8 @@ export function useAnalytics(locale: Locale, source: AnalyticsSource) {
   return useCallback(
     (eventName: AnalyticsEventName, options: TrackOptions = {}) => {
       if (typeof window === "undefined") return;
-      const context = acquisition ?? (acquisition = readAcquisition());
+      const entry = window.history.state?.dnaEntry;
+      const context = acquisition ?? (acquisition = entry?.acquisition ?? readAcquisition());
       const sessionId = pageSessionId ?? (pageSessionId = crypto.randomUUID());
       const payload: AnalyticsEventInput = {
         id: crypto.randomUUID(),
@@ -45,7 +83,10 @@ export function useAnalytics(locale: Locale, source: AnalyticsSource) {
         deviceType: deviceType(window.innerWidth),
         viewportWidth: Math.min(Math.max(Math.round(window.innerWidth), 240), 10_000),
         landingPath: context.landingPath,
-        details: options.details ?? {},
+        details:
+          eventName === "home_dna_view" && entry
+            ? { ...options.details, page_key: entry.page_key, placement: entry.placement }
+            : (options.details ?? {}),
         ...(context.utmSource ? { utmSource: context.utmSource } : {}),
         ...(context.utmMedium ? { utmMedium: context.utmMedium } : {}),
         ...(context.utmCampaign ? { utmCampaign: context.utmCampaign } : {}),
@@ -103,19 +144,23 @@ function trackingParam(params: URLSearchParams, key: string, max: number): strin
 }
 
 function forwardConsentGatedMarketingEvent(
-  eventName: AnalyticsEventName,
+  eventName: AnalyticsEventName | "dna_cta_click",
   details: AnalyticsDetails | undefined,
 ) {
   const marketingWindow = window as MarketingWindow;
   if (marketingWindow.__NUVELI_MARKETING_CONSENT__ !== true) return;
 
-  marketingWindow.gtag?.("event", eventName, details ?? {});
+  try {
+    marketingWindow.gtag?.("event", eventName, details ?? {});
 
-  if (eventName === "home_dna_complete") {
-    marketingWindow.fbq?.("track", "Lead");
-  } else if (eventName === "consultation_booked") {
-    marketingWindow.fbq?.("track", "Schedule");
-  } else if (eventName === "home_dna_start") {
-    marketingWindow.fbq?.("trackCustom", "HomeDnaStart");
+    if (eventName === "home_dna_complete") {
+      marketingWindow.fbq?.("track", "Lead");
+    } else if (eventName === "consultation_booked") {
+      marketingWindow.fbq?.("track", "Schedule");
+    } else if (eventName === "home_dna_start") {
+      marketingWindow.fbq?.("trackCustom", "HomeDnaStart");
+    }
+  } catch {
+    // Third-party scripts must never prevent navigation.
   }
 }

@@ -1,3 +1,4 @@
+import type { Locale } from "@/lib/i18n";
 import { useEffect, useRef } from "react";
 
 type TurnstileApi = {
@@ -31,10 +32,12 @@ let scriptPromise: Promise<TurnstileApi> | null = null;
 
 export function TurnstileWidget({
   siteKey,
+  locale,
   onVerify,
   onError,
 }: {
   siteKey: string;
+  locale: Locale;
   onVerify: (token: string) => void;
   onError: () => void;
 }) {
@@ -59,15 +62,22 @@ export function TurnstileWidget({
           sitekey: siteKey,
           action: "home_dna_report",
           theme: "light",
-          language: "sl",
-          size: "flexible",
-          callback: (token) => verifyRef.current(token),
+          language: locale,
+          size: containerRef.current.clientWidth < 300 ? "compact" : "flexible",
+          callback: (token) => {
+            if (active) verifyRef.current(token);
+          },
           "error-callback": () => {
+            if (!active) return;
             verifyRef.current("");
             errorRef.current();
           },
-          "expired-callback": () => verifyRef.current(""),
-          "timeout-callback": () => verifyRef.current(""),
+          "expired-callback": () => {
+            if (active) verifyRef.current("");
+          },
+          "timeout-callback": () => {
+            if (active) errorRef.current();
+          },
         });
       })
       .catch(() => {
@@ -78,10 +88,20 @@ export function TurnstileWidget({
       active = false;
       if (widgetId) window.turnstile?.remove(widgetId);
     };
-  }, [siteKey]);
+  }, [siteKey, locale]);
 
   return (
-    <div ref={containerRef} className="min-h-[65px] w-full" aria-label="Varnostno preverjanje" />
+    <div
+      ref={containerRef}
+      className="min-h-[65px] w-full"
+      aria-label={
+        locale === "hr"
+          ? "Sigurnosna provjera"
+          : locale === "en"
+            ? "Security verification"
+            : "Varnostno preverjanje"
+      }
+    />
   );
 }
 
@@ -115,6 +135,10 @@ function loadTurnstile(): Promise<TurnstileApi> {
     }
 
     waitForApi();
+  }).catch((error: unknown) => {
+    document.getElementById(SCRIPT_ID)?.remove();
+    scriptPromise = null;
+    throw error;
   });
 
   return scriptPromise;

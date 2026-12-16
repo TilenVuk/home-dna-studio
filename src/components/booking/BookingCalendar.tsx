@@ -37,6 +37,7 @@ interface BookingCalendarProps {
   heading?: string;
   description?: string;
   className?: string;
+  onBooked?: () => void;
 }
 
 interface Confirmation {
@@ -55,11 +56,14 @@ const localeCodes = {
 const copy = {
   sl: {
     heading: "Izberite termin za uvodni posvet",
-    description:
-      "Vsak teden je na voljo 10–14 enournih terminov. Izberite način srečanja, datum in uro.",
+    description: "Posvet traja eno uro. Izberite način srečanja in prost termin.",
+    zone: "Ure so prikazane po lokalnem času v Ljubljani.",
+    conflict: "Ta termin ni več na voljo. Izberite drugega s posodobljenega seznama.",
+    empty: "Trenutno ni prostih terminov. Za dogovor nam pišite na",
+    emptyWeek: "Ta teden ni prostih terminov. Preverite druge tedne.",
     loadError: "Prostih terminov trenutno ni bilo mogoče naložiti.",
     reserveError:
-      "Termina ni bilo mogoče potrditi. Morda ga je pravkar rezerviral drug obiskovalec; seznam je osvežen.",
+      "Rezervacije ni bilo mogoče preveriti. Pred novo rezervacijo preverite e-pošto ali pišite studiu.",
     reserved: "Termin je rezerviran",
     seeYou: "Se vidimo na uvodnem posvetu.",
     online: "Spletni posvet",
@@ -71,14 +75,13 @@ const copy = {
     sentCustomer: (email: string) =>
       `Potrditev smo poslali na ${email}. Obvestila studiu ni bilo mogoče dostaviti, zato vas bomo kontaktirali tudi neposredno. Vaš termin ostaja potrjen.`,
     sentNone:
-      "Termin je potrjen in shranjen, potrditvenega e-sporočila pa trenutno ni bilo mogoče dostaviti. Kontaktirali vas bomo neposredno.",
+      "Termin je rezerviran. Potrditve po e-pošti ni bilo mogoče poslati. Shranite si datum in uro.",
     booking: "Rezervacija",
     meetingType: "Način srečanja",
     loading: "Nalagamo proste termine ...",
     previousWeek: "Prejšnji teden",
     nextWeek: "Naslednji teden",
     noSlots: "Ni več prostih terminov.",
-    selected: (value: string) => `Izbrano: ${value}`,
     chooseSlot: "Izberite enega od prostih terminov.",
     confirming: "Potrjujemo ...",
     confirm: "Potrdi termin",
@@ -86,11 +89,14 @@ const copy = {
   },
   hr: {
     heading: "Odaberite termin za uvodne konzultacije",
-    description:
-      "Svakog je tjedna dostupno 10–14 jednosatnih termina. Odaberite način sastanka, datum i vrijeme.",
+    description: "Konzultacije traju jedan sat. Odaberite način sastanka i slobodan termin.",
+    zone: "Sva vremena prikazana su po lokalnom vremenu u Ljubljani.",
+    conflict: "Termin više nije dostupan. Odaberite drugi s ažuriranog popisa.",
+    empty: "Trenutačno nema slobodnih termina. Javite nam se na",
+    emptyWeek: "Ovaj tjedan nema slobodnih termina. Provjerite druge tjedne.",
     loadError: "Slobodne termine trenutačno nije moguće učitati.",
     reserveError:
-      "Termin nije bilo moguće potvrditi. Možda ga je upravo rezervirao drugi posjetitelj; popis je osvježen.",
+      "Nije moguće provjeriti rezervaciju. Prije nove rezervacije provjerite e-mail ili se obratite studiju.",
     reserved: "Termin je rezerviran",
     seeYou: "Vidimo se na uvodnim konzultacijama.",
     online: "Online konzultacije",
@@ -102,14 +108,13 @@ const copy = {
     sentCustomer: (email: string) =>
       `Potvrdu smo poslali na ${email}. Obavijest studiju nije bilo moguće dostaviti pa ćemo vas kontaktirati i izravno. Vaš termin ostaje potvrđen.`,
     sentNone:
-      "Termin je potvrđen i spremljen, ali potvrdni e-mail trenutačno nije bilo moguće dostaviti. Kontaktirat ćemo vas izravno.",
+      "Termin je rezerviran. Potvrdu nije moguće poslati e-mailom. Zabilježite datum i vrijeme.",
     booking: "Rezervacija",
     meetingType: "Način sastanka",
     loading: "Učitavamo slobodne termine ...",
     previousWeek: "Prethodni tjedan",
     nextWeek: "Sljedeći tjedan",
     noSlots: "Nema više slobodnih termina.",
-    selected: (value: string) => `Odabrano: ${value}`,
     chooseSlot: "Odaberite jedan od slobodnih termina.",
     confirming: "Potvrđujemo ...",
     confirm: "Potvrdi termin",
@@ -117,11 +122,14 @@ const copy = {
   },
   en: {
     heading: "Choose a time for your introductory consultation",
-    description:
-      "There are 10–14 one-hour appointments available each week. Choose the meeting type, date and time.",
+    description: "Choose how to meet and select an available one-hour appointment.",
+    zone: "All times are local to Ljubljana.",
+    conflict: "This time is no longer available. Choose another from the updated list.",
+    empty: "There are no available appointments. Please email us at",
+    emptyWeek: "No appointments this week. Check another week.",
     loadError: "Available appointments could not be loaded right now.",
     reserveError:
-      "The appointment could not be confirmed. Another visitor may have just booked it; the list has been refreshed.",
+      "We couldn’t verify the booking. Check your email or contact the studio before booking again.",
     reserved: "Appointment reserved",
     seeYou: "We look forward to your introductory consultation.",
     online: "Online consultation",
@@ -133,14 +141,13 @@ const copy = {
     sentCustomer: (email: string) =>
       `We sent the confirmation to ${email}. The studio notification could not be delivered, so we will also contact you directly. Your appointment remains confirmed.`,
     sentNone:
-      "Your appointment is confirmed and saved, but the confirmation email could not be delivered right now. We will contact you directly.",
+      "Your appointment is reserved. We couldn’t send the confirmation email. Please save the date and time.",
     booking: "Booking",
     meetingType: "Meeting type",
     loading: "Loading available appointments ...",
     previousWeek: "Previous week",
     nextWeek: "Next week",
     noSlots: "No more appointments available.",
-    selected: (value: string) => `Selected: ${value}`,
     chooseSlot: "Choose one of the available appointments.",
     confirming: "Confirming ...",
     confirm: "Confirm appointment",
@@ -175,6 +182,7 @@ export function BookingCalendar({
   initialConsultationType = "online",
   heading,
   description,
+  onBooked,
   className = "",
 }: BookingCalendarProps) {
   const t = copy[locale];
@@ -226,18 +234,49 @@ export function BookingCalendar({
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const started = useRef(false);
+  const reserving = useRef(false);
+  const notice = useRef<HTMLDivElement>(null);
+  const selectedSlot = useRef<HTMLButtonElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const button = selectedSlot.current;
+    const bar = actions.current;
+    if (!button || !bar) return;
+    if (button.getBoundingClientRect().bottom + 8 > bar.getBoundingClientRect().top) {
+      button.scrollIntoView({ block: "center" });
+    }
+  }, [selectedStart]);
+
+  useEffect(() => {
+    if (confirmation || error) {
+      notice.current?.focus({ preventScroll: true });
+      notice.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [confirmation, error]);
+
+  const changeWeek = (index: number) => {
+    setWeekIndex(index);
+    setSelectedStart(null);
+    setError(null);
+  };
 
   const loadSchedule = useCallback(async (): Promise<boolean> => {
     setLoading(true);
     setError(null);
 
     try {
-      const result = await getSchedule({ data: {} });
+      const result = await getSchedule({ data: {}, signal: AbortSignal.timeout(20_000) });
       setSchedule(result);
-      setWeekIndex((current) => Math.min(current, Math.max(result.weekStarts.length - 1, 0)));
+      setWeekIndex((current) => {
+        const available = new Set(result.slots.map((slot) => slot.weekStart));
+        const first = result.weekStarts.findIndex((week) => available.has(week));
+        return available.has(result.weekStarts[current] ?? "") ? current : Math.max(0, first);
+      });
       return true;
     } catch (loadError) {
-      console.error(loadError);
+      setSchedule(null);
+      setSelectedStart(null);
       setError(t.loadError);
       track("booking_error", {
         details: {
@@ -255,9 +294,11 @@ export function BookingCalendar({
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    track("booking_view");
+    track("booking_view", {
+      screenKey: source === "home-dna" ? "result-consultation" : "contact-consultation",
+    });
     void loadSchedule();
-  }, [loadSchedule, track]);
+  }, [loadSchedule, source, track]);
 
   const activeWeek = schedule?.weekStarts[weekIndex];
   const activeDays = useMemo(
@@ -278,14 +319,18 @@ export function BookingCalendar({
     return result;
   }, [activeDays, activeWeek, schedule]);
 
+  const weekHasSlots = schedule?.slots.some((slot) => slot.weekStart === activeWeek);
+
   const handleReserve = async () => {
-    if (!selectedStart || submitting) return;
+    if (!selectedStart || reserving.current) return;
+    reserving.current = true;
     setSubmitting(true);
     setError(null);
     track("booking_submit", { details: { stage: "booking", consultationType } });
 
     try {
       const result = await reserveSlot({
+        signal: AbortSignal.timeout(60_000),
         data: {
           slotStart: selectedStart,
           consultationType,
@@ -311,7 +356,9 @@ export function BookingCalendar({
         details: { stage: "booking", result: "success", consultationType },
       });
     } catch (reservationError) {
-      console.error(reservationError);
+      const conflict =
+        reservationError instanceof Error &&
+        /BOOKING_(SLOT_TAKEN|INVALID_SLOT)/.test(reservationError.message);
       track("booking_error", {
         details: {
           stage: "booking",
@@ -322,16 +369,21 @@ export function BookingCalendar({
       });
       setSelectedStart(null);
       const refreshed = await loadSchedule();
-      if (refreshed) setError(t.reserveError);
+      if (refreshed) setError(conflict ? t.conflict : t.reserveError);
+      reserving.current = false;
+      return;
     } finally {
       setSubmitting(false);
     }
+    onBooked?.();
   };
 
   if (confirmation) {
     return (
       <section
-        className={`border border-border bg-sand p-7 sm:p-10 ${className}`}
+        ref={notice}
+        tabIndex={-1}
+        className={`scroll-mt-24 border border-border bg-sand p-6 outline-none [overflow-wrap:anywhere] sm:p-10 ${className}`}
         aria-live="polite"
       >
         <div className="flex size-11 items-center justify-center rounded-full bg-forest text-white">
@@ -343,7 +395,7 @@ export function BookingCalendar({
           {confirmationFormatter.format(new Date(confirmation.slotStart))}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          {confirmation.consultationType === "online" ? t.onlineNote : t.homeVisitNote}
+          {t.zone} {confirmation.consultationType === "online" ? t.onlineNote : t.homeVisitNote}
         </p>
         <p className="mt-6 max-w-[58ch] text-sm leading-relaxed text-muted-foreground">
           {confirmation.customerEmailStatus === "sent" &&
@@ -364,26 +416,28 @@ export function BookingCalendar({
     >
       <div className="max-w-2xl">
         <p className="eyebrow">{t.booking}</p>
-        <h3 id="booking-title" className="mt-4 font-display text-3xl sm:text-4xl">
+        <h3 id="booking-title" className="mt-3 font-display text-2xl sm:text-4xl">
           {heading ?? t.heading}
         </h3>
         <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {description ?? t.description}
+          {description ?? t.description} {t.zone}
         </p>
       </div>
 
       <div
-        className="mt-8 grid gap-3 sm:max-w-xl sm:grid-cols-2"
+        className="mt-6 grid gap-2 sm:max-w-xl sm:grid-cols-2"
         role="group"
         aria-label={t.meetingType}
       >
         <TypeButton
+          disabled={submitting}
           active={consultationType === "online"}
           icon={<Monitor size={18} />}
           label={t.online}
           onClick={() => setConsultationType("online")}
         />
         <TypeButton
+          disabled={submitting}
           active={consultationType === "home-visit"}
           icon={<MapPin size={18} />}
           label={t.homeVisit}
@@ -391,36 +445,57 @@ export function BookingCalendar({
         />
       </div>
 
+      {error && (
+        <div
+          ref={notice}
+          tabIndex={-1}
+          className="mt-6 flex scroll-mt-24 flex-col items-start gap-3 outline-none"
+          role="alert"
+        >
+          <p className="text-sm text-destructive">{error}</p>
+          {!schedule && (
+            <button
+              type="button"
+              onClick={() => void loadSchedule()}
+              className="inline-flex min-h-11 items-center gap-2 text-sm underline"
+            >
+              <RefreshCw size={14} /> {t.retry}
+            </button>
+          )}
+        </div>
+      )}
       {loading ? (
-        <div className="mt-10 flex min-h-56 items-center justify-center gap-3 text-sm text-muted-foreground">
+        <div className="mt-6 flex min-h-36 items-center justify-center gap-3 text-sm text-muted-foreground">
           <Loader2 size={18} className="animate-spin" />
           {t.loading}
         </div>
+      ) : schedule && (!activeWeek || schedule.slots.length === 0) ? (
+        <p role="status" className="mt-6 text-sm">
+          {t.empty}{" "}
+          <a className="break-all underline" href="mailto:info@nuvelistudio.com">
+            info@nuvelistudio.com
+          </a>
+          .
+        </p>
       ) : schedule && activeWeek ? (
         <>
-          <div className="mt-10 flex items-center justify-between gap-4 border-y border-border py-4">
+          <div className="mt-6 flex items-center justify-between gap-2 border-y border-border py-3">
             <button
               type="button"
-              onClick={() => {
-                setWeekIndex((current) => Math.max(current - 1, 0));
-                setSelectedStart(null);
-              }}
-              disabled={weekIndex === 0}
+              onClick={() => changeWeek(weekIndex - 1)}
+              disabled={submitting || weekIndex === 0}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-background disabled:cursor-not-allowed disabled:opacity-35"
               aria-label={t.previousWeek}
             >
               <ChevronLeft size={18} />
             </button>
-            <p className="text-center font-display text-base sm:text-lg">
+            <p aria-live="polite" className="text-center font-display text-sm sm:text-lg">
               {formatWeekRange(activeWeek, locale)}
             </p>
             <button
               type="button"
-              onClick={() => {
-                setWeekIndex((current) => Math.min(current + 1, schedule.weekStarts.length - 1));
-                setSelectedStart(null);
-              }}
-              disabled={weekIndex >= schedule.weekStarts.length - 1}
+              onClick={() => changeWeek(weekIndex + 1)}
+              disabled={submitting || weekIndex >= schedule.weekStarts.length - 1}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-background disabled:cursor-not-allowed disabled:opacity-35"
               aria-label={t.nextWeek}
             >
@@ -428,89 +503,93 @@ export function BookingCalendar({
             </button>
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {activeDays.map((day) => {
-              const slots = slotsByDay.get(day) ?? [];
-              return (
-                <div key={day} className="border border-border bg-background p-4">
-                  <p className="border-b border-border pb-3 text-sm font-medium capitalize">
-                    {dateFormatter.format(calendarDate(day))}
-                  </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-1">
-                    {slots.length > 0 ? (
-                      slots.map((slot) => {
-                        const selected = selectedStart === slot.start;
-                        return (
-                          <button
-                            key={slot.start}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => {
-                              setSelectedStart(slot.start);
-                              track("booking_slot_selected", {
-                                details: { stage: "booking", consultationType },
-                              });
-                            }}
-                            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-3 py-2 text-sm transition-colors ${
-                              selected
-                                ? "border-primary bg-primary text-primary-foreground"
-                                : "border-border bg-background hover:border-forest"
-                            }`}
-                          >
-                            <Clock size={14} />
-                            {timeFormatter.format(new Date(slot.start))}
-                          </button>
-                        );
-                      })
-                    ) : (
-                      <p className="col-span-2 py-3 text-xs text-muted-foreground sm:col-span-1">
-                        {t.noSlots}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-8 flex flex-col items-start gap-4 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
-              {selectedStart
-                ? t.selected(confirmationFormatter.format(new Date(selectedStart)))
-                : t.chooseSlot}
+          {!weekHasSlots ? (
+            <p role="status" className="mt-5 text-sm">
+              {t.emptyWeek}
             </p>
-            <button
-              type="button"
-              disabled={!selectedStart || submitting}
-              onClick={handleReserve}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+          ) : (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {activeDays.map((day) => {
+                const slots = slotsByDay.get(day) ?? [];
+                return (
+                  <div
+                    key={day}
+                    className={`border border-border bg-background p-3 ${slots.length ? "" : "hidden lg:block"}`}
+                  >
+                    <p className="text-sm font-medium first-letter:uppercase lg:border-b lg:border-border lg:pb-3">
+                      {dateFormatter.format(calendarDate(day))}
+                    </p>
+                    <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-2 lg:grid-cols-1">
+                      {slots.length > 0 ? (
+                        slots.map((slot) => {
+                          const selected = selectedStart === slot.start;
+                          return (
+                            <button
+                              key={slot.start}
+                              type="button"
+                              ref={selected ? selectedSlot : null}
+                              aria-pressed={selected}
+                              aria-label={confirmationFormatter.format(new Date(slot.start))}
+                              disabled={submitting}
+                              onClick={() => {
+                                setSelectedStart(slot.start);
+                                setError(null);
+                                track("booking_slot_selected", {
+                                  details: { stage: "booking", consultationType },
+                                });
+                              }}
+                              className={`inline-flex min-h-11 scroll-mt-24 scroll-mb-40 items-center justify-center gap-1.5 rounded-full border px-2 py-2 text-sm transition-colors ${
+                                selected
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-background hover:border-forest"
+                              }`}
+                            >
+                              <Clock size={14} className="hidden sm:block" />
+                              {timeFormatter.format(new Date(slot.start))}
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <p className="col-span-2 py-3 text-xs text-muted-foreground sm:col-span-1">
+                          {t.noSlots}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {weekHasSlots && (
+            <div
+              ref={actions}
+              className={`mt-5 flex flex-col items-start gap-3 border-t border-border bg-sand py-4 sm:flex-row sm:items-center sm:justify-between ${selectedStart ? "sticky bottom-0 z-10" : ""}`}
             >
-              {submitting ? (
-                <>
-                  <Loader2 size={16} className="animate-spin" /> {t.confirming}
-                </>
-              ) : (
-                t.confirm
-              )}
-            </button>
-          </div>
+              <p aria-live="polite" className="text-sm text-muted-foreground">
+                {selectedStart
+                  ? (consultationType === "online" ? t.online : t.homeVisit) +
+                    " · " +
+                    confirmationFormatter.format(new Date(selectedStart))
+                  : t.chooseSlot}
+              </p>
+              <button
+                type="button"
+                disabled={!selectedStart || submitting}
+                onClick={handleReserve}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-4 text-sm text-primary-foreground disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 size={16} className="animate-spin" /> {t.confirming}
+                  </>
+                ) : (
+                  t.confirm
+                )}
+              </button>
+            </div>
+          )}
         </>
       ) : null}
-
-      {error && (
-        <div className="mt-6 flex flex-col items-start gap-3" role="alert">
-          <p className="text-sm text-destructive">{error}</p>
-          {!schedule && (
-            <button
-              type="button"
-              onClick={() => void loadSchedule()}
-              className="inline-flex items-center gap-2 text-sm underline"
-            >
-              <RefreshCw size={14} /> {t.retry}
-            </button>
-          )}
-        </div>
-      )}
     </section>
   );
 }
@@ -521,11 +600,13 @@ function analyticsErrorCode(error: unknown): string {
 }
 
 function TypeButton({
+  disabled,
   active,
   icon,
   label,
   onClick,
 }: {
+  disabled: boolean;
   active: boolean;
   icon: React.ReactNode;
   label: string;
@@ -534,9 +615,10 @@ function TypeButton({
   return (
     <button
       type="button"
+      disabled={disabled}
       aria-pressed={active}
       onClick={onClick}
-      className={`flex min-h-14 items-center gap-3 border px-5 py-4 text-left text-sm transition-colors ${
+      className={`flex min-h-12 items-center gap-3 border px-4 py-3 text-left text-sm transition-colors ${
         active
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background hover:border-forest"

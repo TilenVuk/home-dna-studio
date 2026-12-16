@@ -96,12 +96,22 @@ export async function processHomeDnaSubmission(
 
   const resendApiKey = process.env["RESEND_API_KEY"];
   if (!resendApiKey) {
-    await markConfigurationFailure(submission.id, submission.attempt_count);
+    const customerEmailStatus = submission.customer_email_status === "sent" ? "sent" : "failed";
+    const internalEmailStatus = submission.internal_email_status === "sent" ? "sent" : "failed";
+    // A temporary configuration failure must not undo an earlier delivery.
+    await updateSubmission(submission.id, {
+      send_status:
+        customerEmailStatus === "sent" || internalEmailStatus === "sent" ? "partial" : "failed",
+      customer_email_status: customerEmailStatus,
+      internal_email_status: internalEmailStatus,
+      attempt_count: submission.attempt_count + 1,
+      last_error: "RESEND_API_KEY is not configured",
+    });
     return {
       submissionId: submission.id,
       delivered: false,
-      customerEmailStatus: submission.customer_email_status === "sent" ? "sent" : "failed",
-      internalEmailStatus: submission.internal_email_status === "sent" ? "sent" : "failed",
+      customerEmailStatus,
+      internalEmailStatus,
     };
   }
 
@@ -265,16 +275,6 @@ async function enforceRateLimit(email: string, ipHash: string): Promise<void> {
   }
 }
 
-async function markConfigurationFailure(id: string, attemptCount: number): Promise<void> {
-  await updateSubmission(id, {
-    send_status: "failed",
-    customer_email_status: "failed",
-    internal_email_status: "failed",
-    attempt_count: attemptCount + 1,
-    last_error: "RESEND_API_KEY is not configured",
-  });
-}
-
 async function updateSubmission(id: string, patch: Record<string, unknown>): Promise<void> {
   const { error } = await supabaseAdmin
     .from("home_dna_submissions")
@@ -354,6 +354,7 @@ async function sendResendEmail(
   idempotencyKey: string,
 ): Promise<string> {
   const response = await fetch("https://api.resend.com/emails", {
+    signal: AbortSignal.timeout(15_000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,

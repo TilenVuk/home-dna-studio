@@ -106,7 +106,7 @@ export function HomeDnaDiscovery({
   if (!def) return null;
 
   return (
-    <HomeDnaLayout progress={progress}>
+    <HomeDnaLayout progress={progress} locale={locale}>
       <ScreenDefRenderer
         key={def.key}
         def={def}

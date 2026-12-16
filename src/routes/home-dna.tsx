@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HomeDnaEntry } from "@/components/home-dna/HomeDnaEntry";
 
-const title = "Home DNA™ – osebni report in okvirna ponudba | Nuveli";
-const socialTitle = "Home DNA™: osebni report + okvirna ponudba";
+const title = "Brezplačna ocena stroškov notranje opreme | Home DNA™";
+const socialTitle = "Koliko bo stala oprema vašega doma? | Nuveli Studio";
 const description =
-  "Spoznajte svoj Home DNA™ in prejmite osebni report ter okvirno ponudbo za izbrani obseg projekta.";
+  "V 5–15 minutah ocenite stroške opreme izbranih prostorov. Po e-pošti prejmete brezplačno poročilo PDF z okvirnim razponom cen in priporočili za vaš dom.";
 const canonicalUrl = "https://nuvelistudio.com/home-dna";
 
 export const Route = createFileRoute("/home-dna")({

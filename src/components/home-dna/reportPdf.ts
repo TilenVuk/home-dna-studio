@@ -2,6 +2,7 @@ import { jsPDF } from "jspdf";
 import { PDF_FONT_REGULAR_BASE64, PDF_FONT_BOLD_BASE64 } from "./pdfFonts";
 import type { HomeDnaReportData, ReportImageId } from "./homeDnaTypes";
 import type { ReportImageAsset, ResolvedReportImages } from "./reportImages";
+import type { describeEstimate } from "./reportSummary";
 import type { Locale } from "@/lib/i18n";
 
 const PAGE_WIDTH = 210;
@@ -27,7 +28,7 @@ const COLORS = {
 
 const pdfCopy = {
   sl: {
-    cover: "Vaš osebni Home DNA™ Report",
+    cover: "Vaše poročilo Home DNA™",
     intro: "Dobrodošli v vašem Home DNA™",
     lifestyle: "Vaš življenjski slog",
     style: "Vaš slog",
@@ -36,26 +37,24 @@ const pdfCopy = {
     investment: "Okvirna investicija",
     estimated: "OCENJENA INVESTICIJA",
     execution: "RAVEN IZVEDBE",
-    consultation: "Po posvetu",
     next: "Naslednji koraki",
     dateLocale: "sl-SI",
   },
   hr: {
-    cover: "Vaš osobni Home DNA™ Report",
+    cover: "Vaš izvještaj Home DNA™",
     intro: "Dobrodošli u vaš Home DNA™",
     lifestyle: "Vaš životni stil",
     style: "Vaš stil",
     why: "Zašto će ovaj dom funkcionirati za vas",
     rooms: "Preporuke za odabrane prostore",
     investment: "Okvirna investicija",
-    estimated: "PROCJENJENA INVESTICIJA",
+    estimated: "PROCIJENJENA INVESTICIJA",
     execution: "RAZINA IZVEDBE",
-    consultation: "Nakon konzultacija",
     next: "Sljedeći koraci",
     dateLocale: "hr-HR",
   },
   en: {
-    cover: "Your personal Home DNA™ Report",
+    cover: "Your Home DNA™ Report",
     intro: "Welcome to your Home DNA™",
     lifestyle: "Your lifestyle",
     style: "Your style",
@@ -64,7 +63,6 @@ const pdfCopy = {
     investment: "Indicative investment",
     estimated: "ESTIMATED INVESTMENT",
     execution: "EXECUTION LEVEL",
-    consultation: "After consultation",
     next: "Next steps",
     dateLocale: "en-GB",
   },
@@ -84,8 +82,7 @@ export interface ReportPdfData {
   report: HomeDnaReportData;
   images: ResolvedReportImages;
   customerName: string;
-  investmentRange: string;
-  executionLevel: string;
+  estimate: ReturnType<typeof describeEstimate>;
   locale?: Locale;
 }
 
@@ -213,7 +210,7 @@ export async function generateHomeDnaPdf(data: ReportPdfData): Promise<Blob> {
   addParagraph(data.report.lifestyle);
   addDivider();
 
-  ensureSpace(130);
+  ensureSpace(150 + data.estimate.rooms.length * 8);
   addSectionHeading("03", t.style);
   addImagePair(data.images.style, 58);
   addParagraph(data.report.style);
@@ -263,7 +260,7 @@ export async function generateHomeDnaPdf(data: ReportPdfData): Promise<Blob> {
     });
   }
 
-  ensureSpace(130);
+  ensureSpace(150 + data.estimate.rooms.length * 8);
   addSectionHeading("06", t.investment);
   const investmentImage = loadedImages.get(data.images.investment.id);
   const investmentImageWidth = investmentImage ? 70 : 0;
@@ -287,11 +284,7 @@ export async function generateHomeDnaPdf(data: ReportPdfData): Promise<Blob> {
   setFont(doc, BODY_FONT, "normal", 8, COLORS.muted);
   doc.text(t.estimated, investmentMetaX, y + 4);
   setFont(doc, DISPLAY_FONT, "bold", 14, COLORS.ink);
-  const investmentLines = wrapText(
-    doc,
-    data.investmentRange || t.consultation,
-    investmentMetaWidth,
-  );
+  const investmentLines = wrapText(doc, data.estimate.display, investmentMetaWidth);
   investmentLines
     .slice(0, 2)
     .forEach((line, index) => doc.text(line, investmentMetaX, y + 13 + index * 6.5));
@@ -300,13 +293,26 @@ export async function generateHomeDnaPdf(data: ReportPdfData): Promise<Blob> {
   doc.text(t.execution, investmentMetaX, y + 34);
   setFont(doc, DISPLAY_FONT, "bold", 14, COLORS.ink);
   doc.text(
-    wrapText(doc, data.executionLevel || "Premium", investmentMetaWidth).slice(0, 2),
+    wrapText(doc, data.estimate.executionLevel, investmentMetaWidth).slice(0, 2),
     investmentMetaX,
     y + 43,
   );
 
   y += investmentBlockHeight + 8;
-  addParagraph(data.report.investment);
+  if (data.estimate.rooms.length) {
+    setFont(doc, DISPLAY_FONT, "bold", 11, COLORS.ink);
+    doc.text(data.estimate.breakdown, MARGIN_LEFT, y);
+    y += 9;
+    setFont(doc, BODY_FONT, "normal", 10, COLORS.ink);
+    for (const room of data.estimate.rooms) {
+      doc.text(room.label, MARGIN_LEFT, y);
+      doc.text(room.price, CONTENT_RIGHT, y, { align: "right" });
+      y += 8;
+    }
+    addParagraph(data.estimate.basis, { size: 9 });
+  }
+  addParagraph(data.estimate.exclusion);
+  addParagraph(data.estimate.range ? data.report.investment : data.estimate.note);
   addDivider();
 
   ensureSpace(145);
@@ -391,7 +397,7 @@ async function loadReportImages(
 }
 
 async function loadPdfImage(asset: ReportImageAsset): Promise<LoadedPdfImage> {
-  const response = await fetch(asset.src);
+  const response = await fetch(asset.src, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const sourceUrl = await blobToDataUrl(await response.blob());
   const optimized = await optimizePdfImage(sourceUrl);
@@ -484,12 +490,18 @@ function addCoverPage(
   doc.setLineWidth(0.3);
   doc.line(MARGIN_LEFT, titleY + 1, CONTENT_RIGHT, titleY + 1);
 
+  setFont(doc, BODY_FONT, "normal", 8.5, COLORS.muted);
+  doc.text(t.estimated, MARGIN_LEFT, titleY + 10);
+  setFont(doc, DISPLAY_FONT, "bold", 17, COLORS.ink);
+  doc.text(data.estimate.display, MARGIN_LEFT, titleY + 19);
+  titleY += 19;
   const customerName = data.customerName.trim();
   setFont(doc, BODY_FONT, "normal", 10.5, COLORS.ink);
-  if (customerName) doc.text(wrapText(doc, customerName, CONTENT_WIDTH), MARGIN_LEFT, titleY + 13);
+  const nameLines = wrapText(doc, customerName, CONTENT_WIDTH);
+  if (customerName) doc.text(nameLines, MARGIN_LEFT, titleY + 11);
 
   setFont(doc, BODY_FONT, "normal", 9, COLORS.muted);
-  doc.text(formatDate(new Date(), locale), MARGIN_LEFT, titleY + (customerName ? 25 : 14));
+  doc.text(formatDate(new Date(), locale), MARGIN_LEFT, titleY + 14 + nameLines.length * 4.5);
 }
 
 function setFont(
@@ -583,18 +595,4 @@ function formatDate(date: Date, locale: Locale): string {
     month: "long",
     year: "numeric",
   }).format(date);
-}
-
-export function downloadBlob(blob: Blob, filename: string) {
-  if (!(blob instanceof Blob) || blob.size === 0)
-    throw new Error("File is empty and cannot be downloaded.");
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
-  anchor.style.display = "none";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 2_000);
 }

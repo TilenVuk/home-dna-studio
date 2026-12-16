@@ -235,6 +235,7 @@ async function sendResendEmail(
   idempotencyKey: string,
 ): Promise<string> {
   const response = await fetch("https://api.resend.com/emails", {
+    signal: AbortSignal.timeout(15_000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,

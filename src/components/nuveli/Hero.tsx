@@ -1,3 +1,4 @@
+import { HomeDnaLink } from "@/components/HomeDnaLink";
 import { ArrowDownRight } from "lucide-react";
 
 import heroImage from "@/assets/hero-interior.jpg";
@@ -9,7 +10,6 @@ import type { Locale } from "@/lib/i18n";
 
 export function Hero({ locale = "sl" }: { locale?: Locale }) {
   const t = getSiteCopy(locale).hero;
-  const prefix = locale === "sl" ? "" : `/${locale}`;
 
   return (
     <section id="top" className="relative min-h-[100svh] w-full overflow-hidden">
@@ -29,25 +29,27 @@ export function Hero({ locale = "sl" }: { locale?: Locale }) {
           className="h-full w-full object-cover"
         />
       </picture>
-      <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/25 to-foreground/30" />
+      <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/45 to-foreground/35" />
 
       <div className="relative mx-auto flex min-h-[100svh] max-w-[1400px] flex-col justify-end px-6 pb-16 pt-32 md:px-10 md:pb-20">
         <p className="eyebrow text-background/80">Nuveli Studio — Home DNA™</p>
-        <h1 className="display-xl mt-6 max-w-[16ch] text-background">{t.headline}</h1>
-        <p className="mt-8 max-w-[46ch] text-base leading-relaxed text-background/85 md:text-lg">
+        <h1 className="display-xl mt-5 max-w-[16ch] text-balance text-background">{t.headline}</h1>
+        <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-background/95 md:text-lg">
           {t.sub}
         </p>
 
-        <div className="mt-10">
-          <a
-            href={`${prefix}/home-dna`}
-            className="inline-flex min-h-16 max-w-full items-center justify-center gap-3 rounded-full bg-background px-9 py-5 text-center text-base font-medium leading-snug text-foreground transition-transform duration-300 hover:-translate-y-1 md:px-11 md:py-6 md:text-lg"
+        <div className="mt-8">
+          <HomeDnaLink
+            locale={locale}
+            pageKey="home"
+            placement="home_hero"
+            className="inline-flex min-h-14 w-full max-w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-background px-5 py-4 text-center text-sm sm:text-base font-medium leading-snug text-foreground transition-transform duration-300 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-4 focus-visible:ring-offset-foreground md:px-11 md:py-6 md:text-lg"
           >
             {t.primaryCta}
             <ArrowDownRight className="shrink-0" size={19} />
-          </a>
+          </HomeDnaLink>
         </div>
-        <p className="mt-4 max-w-[54ch] text-sm leading-relaxed text-background/80">{t.note}</p>
+        <p className="mt-4 max-w-[54ch] text-sm leading-relaxed text-background/95">{t.note}</p>
       </div>
     </section>
   );

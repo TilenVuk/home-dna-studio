@@ -161,18 +161,26 @@ export function ScreenDefRenderer({
           value={def.value}
           locale={locale}
           onSubmit={(contact) => onAdvance((s) => def.apply(s, contact))}
-          onBack={onBack}
+          onBack={(contact) => {
+            onUpdate((s) => ({ ...s, contact }));
+            onBack();
+          }}
         />
       );
     case "success":
       return (
-        <Suspense fallback={null}>
-          <SuccessScreen
-            state={state}
-            locale={locale}
-            onBack={onBack}
-            {...(state.contact.name ? { name: state.contact.name } : {})}
-          />
+        <Suspense
+          fallback={
+            <p role="status">
+              {locale === "en"
+                ? "Preparing your results …"
+                : locale === "hr"
+                  ? "Pripremamo rezultate …"
+                  : "Pripravljamo rezultate …"}
+            </p>
+          }
+        >
+          <SuccessScreen state={state} locale={locale} onBack={onBack} />
         </Suspense>
       );
     default:
